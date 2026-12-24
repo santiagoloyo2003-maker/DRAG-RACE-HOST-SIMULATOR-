@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drag Race Host Simulator — Runway Edition</title>
+  <style>
+    :root {
+      --bg-obsidian: #0c0914;
+      --bg-plum: #1b0d29;
+      --panel: #fffdf9;
+      --panel-soft: #fdf4fa;
+      --ink: #1b1224;
+      --muted: #6b5e7a;
+      --gold: #d49b1a;
+      --gold-bright: #ffd166;
+      --magenta: #e91e8c;
+      --hot-pink: #ff4fa3;
+      --cyan: #00bcd4;
+      --border: rgba(27, 18, 36, 0.14);
+
+      /* Exact Track Record Placement Colors */
+      --c-win-dark: #0d47a1;
+      --c-win-plus: #082f6e;
+      --c-win-light: #64b5f6;
+      --c-top2: #00bcd4;
+      --c-high: #90caf9;
+      --c-safe: #ffffff;
+      --c-low: #ffcc80;
+      --c-btm: #fb8c00;
+      --c-elim: #d32f2f;
+    }
+
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(233, 30, 140, 0.28), transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(212, 155, 26, 0.25), transparent 45%),
+        linear-gradient(165deg, var(--bg-obsidian), var(--bg-plum) 55%, #11091c);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(12, 9, 20, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 209, 102, 0.28);
+      color: #fff;
+    }
+    .header-inner {
+      max-width: 1440px; margin: 0 auto; padding: 10px 16px;
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 40px; height: 40px; border-radius: 14px;
+      display: grid; place-items: center; font-size: 1.25rem;
+      background: linear-gradient(135deg, var(--gold-bright), var(--magenta));
+      box-shadow: 0 6px 20px rgba(233, 30, 140, 0.45);
+    }
+    .brand h1 { margin: 0; font-size: 1.05rem; letter-spacing: 0.04em; color: #fff; }
+    .brand-sub { font-size: 0.72rem; color: var(--gold-bright); font-weight: 700; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.08); color: #f5eefb;
+      border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px;
+      padding: 6px 11px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tab-btn:hover { background: rgba(255, 79, 163, 0.26); border-color: var(--gold-bright); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--magenta), var(--gold));
+      color: #fff; border-color: transparent;
+      box-shadow: 0 4px 16px rgba(233, 30, 140, 0.45);
+    }
+
+    main { max-width: 1440px; margin: 18px auto; padding: 0 14px 64px; }
+    .card {
+      background: var(--panel); border-radius: 24px; padding: 18px;
+      border: 1.5px solid rgba(212, 155, 26, 0.35);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.35);
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    h2 { margin: 0; font-size: 1.25rem; color: var(--ink); }
+    h3 { margin: 0; font-size: 1rem; color: var(--ink); }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .hidden { display: none !important; }
+
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+    input, select, textarea {
+      background: #fff; color: var(--ink); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 8px 10px; font-size: 0.86rem; font-weight: 600;
+    }
+    button {
+      background: #fff; color: var(--ink); border: 1.5px solid var(--border);
+      border-radius: 14px; padding: 8px 13px; font-size: 0.82rem; font-weight: 800;
+      cursor: pointer; transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(27, 18, 36, 0.14); }
+    .btn-primary { background: linear-gradient(135deg, var(--magenta), #9c1472); color: #fff; border: none; }
+    .btn-gold { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #1b1224; border: none; }
+    .btn-cyan { background: linear-gradient(135deg, #26d0ce, #0097a7); color: #fff; border: none; }
+    .btn-danger { background: linear-gradient(135deg, #ef5350, #b71c1c); color: #fff; border: none; }
+
+    .glass-panel {
+      background: var(--panel-soft); border: 1.5px solid rgba(233, 30, 140, 0.22);
+      border-radius: 18px; padding: 14px;
+    }
+    .sheet-wrap { overflow-x: auto; border-radius: 16px; border: 1.5px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; background: #fff; }
+    th, td { border: 1px solid rgba(27, 18, 36, 0.12); padding: 7px 8px; text-align: center; }
+    th { background: #1a1026; color: var(--gold-bright); font-weight: 800; position: sticky; top: 0; z-index: 2; }
+    .sticky-name {
+      text-align: left; font-weight: 800; min-width: 170px;
+      position: sticky; left: 0; background: #fff8fc; z-index: 1;
+    }
+    th.sticky-name { background: #1a1026; color: #fff; z-index: 3; }
+
+    /* Placement Colors */
+    .p-WIN_PLUS { background: var(--c-win-plus); color: #fff; font-weight: 900; }
+    .p-WIN_DARK { background: var(--c-win-dark); color: #fff; font-weight: 900; }
+    .p-WIN_LIGHT { background: var(--c-win-light); color: #062147; font-weight: 900; }
+    .p-WIN { background: var(--c-win-dark); color: #fff; font-weight: 900; }
+    .p-TOP2 { background: var(--c-top2); color: #04242b; font-weight: 900; }
+    .p-HIGH { background: var(--c-high); color: #0a2540; font-weight: 800; }
+    .p-SAFE { background: var(--c-safe); color: #1b1224; font-weight: 700; }
+    .p-LOW { background: var(--c-low); color: #3b2000; font-weight: 800; }
+    .p-BTTM { background: var(--c-btm); color: #fff; font-weight: 900; }
+    .p-ELIM { background: var(--c-elim); color: #fff; font-weight: 900; }
+
+    .chip-group { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .place-chip {
+      padding: 4px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 900;
+      border: 1.5px solid rgba(0,0,0,0.16); cursor: pointer; opacity: 0.62;
+    }
+    .place-chip.active { opacity: 1; outline: 2.5px solid var(--ink); transform: scale(1.05); }
+
+    .queen-avatar-wrap { display: flex; align-items: center; gap: 8px; }
+    .legend-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.72rem; font-weight: 900;
+      border: 1px solid rgba(0,0,0,0.16);
+    }
+
+    /* RuMail & Workroom */
+    .rumail-box {
+      background: linear-gradient(135deg, #270938, #571066, #140929);
+      color: #fff; border-radius: 20px; padding: 16px 18px;
+      border: 1.5px solid rgba(255, 209, 102, 0.55); margin-bottom: 14px;
+    }
+    .mini-card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 10px; }
+
+    /* Lip-Sync Stage */
+    .stage-banner {
+      background: radial-gradient(circle at top, rgba(255, 79, 163, 0.35), rgba(14, 9, 24, 0.96) 70%);
+      color: #fff; border-radius: 24px; padding: 22px; border: 2px solid var(--gold);
+    }
+    .pressure-track {
+      height: 14px; border-radius: 999px; background: rgba(255,255,255,0.16);
+      overflow: hidden; border: 1px solid rgba(255,209,102,0.45); margin-top: 6px;
+    }
+    .pressure-fill {
+      height: 100%; width: 72%;
+      background: linear-gradient(90deg, var(--cyan), var(--hot-pink), var(--gold-bright));
+      transition: width 0.35s ease;
+    }
+    .stage-arena {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px; margin: 18px 0;
+    }
+    .fighter-card {
+      background: rgba(255,255,255,0.08); border: 2px solid rgba(255,209,102,0.45);
+      border-radius: 20px; padding: 16px; text-align: center; cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .fighter-card:hover { transform: translateY(-4px); border-color: var(--gold-bright); box-shadow: 0 12px 30px rgba(255, 79, 163, 0.4); }
+    .narration-box {
+      background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 16px; padding: 14px; font-size: 0.92rem; line-height: 1.5;
+    }
+
+    /* Lipstick Reveal */
+    .lipstick-card {
+      background: linear-gradient(155deg, #22082e, #4a0e58);
+      color: #fff; border-radius: 22px; padding: 20px; border: 2px solid var(--gold-bright);
+      text-align: center; margin-top: 12px;
+    }
+    .lipstick-tube {
+      display: inline-block; padding: 10px 22px; border-radius: 999px;
+      background: linear-gradient(90deg, #b71c1c, #ff1744, var(--gold-bright));
+      color: #fff; font-weight: 900; letter-spacing: 0.08em; margin: 12px 0;
+    }
+
+    /* Alumni & HoF */
+    .alumni-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    .alumni-item {
+      display: flex; gap: 10px; align-items: center; background: #fff;
+      border: 1.5px solid var(--border); border-radius: 16px; padding: 10px; cursor: pointer;
+    }
+    .hof-card {
+      background: linear-gradient(155deg, #fffdf6, #fff0f9);
+      border: 2px solid var(--gold); border-radius: 22px; padding: 16px; text-align: center;
+      box-shadow: 0 12px 28px rgba(212, 155, 26, 0.22);
+    }
+
+    /* 9:16 Recap */
+    .story-card-916 {
+      max-width: 380px; margin: 0 auto; aspect-ratio: 9 / 16;
+      background: linear-gradient(165deg, #1b072d, #4c0f5c 52%, #110822);
+      color: #fff; border-radius: 28px; padding: 20px; border: 2.5px solid var(--gold-bright);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+
+    /* Toast & Confetti */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 99;
+      background: #1a1026; color: var(--gold-bright); border: 1.5px solid var(--gold-bright);
+      padding: 12px 16px; border-radius: 14px; font-weight: 800; font-size: 0.86rem;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+    #confettiLayer { position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden; }
+    .confetti-piece { position: absolute; top: -16px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <div id="confettiLayer"></div>
+  <div id="toast" class="toast"></div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">👑</div>
+        <div>
+          <h1>Drag Race Host Simulator</h1>
+          <div class="brand-sub">Runway Edition · Host Control</div>
+        </div>
+      </div>
+      <nav class="tabs" id="navTabs">
+        <button class="tab-btn active" data-tab="setup">1. Cast & Config</button>
+        <button class="tab-btn" data-tab="episode">2. Episodio</button>
+        <button class="tab-btn" data-tab="deliberation">2b. Deliberación AS</button>
+        <button class="tab-btn" data-tab="lipsync">3. Lip-Sync Stage</button>
+        <button class="tab-btn" data-tab="lipstick">3b. Lipstick Reveal</button>
+        <button class="tab-btn" data-tab="track">4. Track Record</button>
+        <button class="tab-btn" data-tab="stats">5. Stats & Público</button>
+        <button class="tab-btn" data-tab="relations">5b. Relaciones</button>
+        <button class="tab-btn" data-tab="finale">6. Gran Final</button>
+        <button class="tab-btn" data-tab="hof">🏆 Hall of Fame</button>
+        <button class="tab-btn" data-tab="recap">📱 Recap</button>
+        <button class="tab-btn" data-tab="vault">7. Guardadas / All Stars</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. CAST & CONFIG -->
+    <section id="tab-setup" class="card">
+      <div class="card-head">
+        <div>
+          <h2>Configuración de Temporada & Cast</h2>
+          <p class="muted" style="margin:4px 0 0;">8–15 reinas, iconos SVG personalizables, atributos, recepción, relaciones, premiere y franquicia.</p>
+        </div>
+        <div class="row">
+          <button id="btnAlumniToggle" class="btn-cyan">✨ Castear un All Stars</button>
+          <button id="btnRandomStats" class="btn-gold">🎲 Random Stats</button>
+          <button id="btnRandomReception" class="btn-gold">💖 Random Recepción</button>
+          <button id="btnRandomRelations" class="btn-gold">⚡ Random Relaciones</button>
+          <button id="btnRandomizeNames">✨ Nombres Glam</button>
+          <button id="btnStartSeason" class="btn-primary">🚀 Empezar Temporada</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <label>Nombre de la Temporada <input id="seasonTitle" value="Temporada 1" /></label>
+        <label>Franquicia / Etiqueta
+          <select id="franchiseTag">
+            <option value="Dagmar's Drag Race">Dagmar's Drag Race</option>
+            <option value="Next Drag Superstar">Next Drag Superstar</option>
+            <option value="Regular">Regular</option>
+            <option value="All Stars">All Stars</option>
+            <option value="All Winners">All Winners</option>
+            <option value="Vs. The World">Vs. The World</option>
+          </select>
+        </label>
+        <label>Host Principal <input id="hostName" value="Dagmar" /></label>
+        <label>Cantidad de Reinas (8–15) <select id="castCount"></select></label>
+        <label>Capítulos (Retos) <input id="episodeCount" type="number" min="3" max="16" value="8" /></label>
+        <label>Tipo de Premiere
+          <select id="premiereType">
+            <option value="REGULAR">REGULAR (Clásica · Ganadora y BTTM2)</option>
+            <option value="SLAYER">SLAYER PREMIERE (Sin eliminación · Top 2 LSFW)</option>
+            <option value="DOUBLE">DOUBLE PREMIERE (EP1 Grupo 1, EP2 Grupo 2 · Fusión EP3)</option>
+          </select>
+        </label>
+        <label>Formato de Competencia
+          <select id="formatMode">
+            <option value="REGULAR">Regular (WIN+ / WIN / TOP2 Turquesa / HIGH / SAFE / LOW / BTTM / ELIM)</option>
+            <option value="ALL_STARS">All Stars (WIN Azul Oscuro/Claro · For Your Legacy)</option>
+          </select>
+        </label>
+        <label>Ganadoras por Semana (Regular)
+          <select id="winnersPerWeek">
+            <option value="1">1 Ganadora</option>
+            <option value="2">2 Ganadoras</option>
+          </select>
+        </label>
+        <label>Formato de Gran Final
+          <select id="finaleFormat">
+            <option value="TOP3">TOP3 (Talento + Best Drag → Host elige Top 2 · 3rd → LFTC)</option>
+            <option value="TOP4_LFTC">TOP4_LFTC (4 finalistas → 2 parejas aleatorias · 3/4 → LFTC)</option>
+          </select>
+        </label>
+        <label style="justify-content:flex-end;">
+          <span class="row" style="margin-top:6px;">
+            <input type="checkbox" id="chaosMode" style="width:18px;height:18px;" />
+            <span>🌪️ Modo Chaos / Rigged</span>
+          </span>
+        </label>
+      </div>
+
+      <div id="alumniPicker" class="glass-panel hidden" style="margin-top:16px;">
+        <div class="card-head" style="margin-bottom:8px;">
+          <div>
+            <h3>Alumni Vault — Casting Cruzado por Franquicia</h3>
+            <p class="muted" style="margin:2px 0 0;">Selecciona veteranas de temporadas guardadas para All Stars.</p>
+          </div>
+          <div class="row">
+            <select id="alumniFranchiseFilter">
+              <option value="ALL">Todas las franquicias</option>
+              <option value="Dagmar's Drag Race">Dagmar's Drag Race</option>
+              <option value="Next Drag Superstar">Next Drag Superstar</option>
+              <option value="Regular">Regular</option>
+              <option value="All Stars">All Stars</option>
+              <option value="All Winners">All Winners</option>
+              <option value="Vs. The World">Vs. The World</option>
+            </select>
+            <button id="btnApplyAlumni" class="btn-gold">Injectar Seleccionadas</button>
+          </div>
+        </div>
+        <div id="alumniList" class="alumni-grid"></div>
+      </div>
+
+      <div class="sheet-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th class="sticky-name"># / Icono</th><th>Nombre</th><th>Diseño</th><th>Actuación</th>
+              <th>Comedia</th><th>Baile</th><th>Pasarela</th><th>Cabello</th><th>Corona</th><th>Atuendo</th><th>Recepción</th>
+            </tr>
+          </thead>
+          <tbody id="castEditorBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. EPISODIO -->
+    <section id="tab-episode" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2 id="epTitle">Episodio 1</h2>
+          <p class="muted" style="margin:4px 0 0;">Todas inician en <strong>SAFE</strong>. Evalúa con los jueces, asigna placements y pasa al Stage.</p>
+        </div>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px;">
+            Reto: <select id="epChallenge"></select>
+          </label>
+          <button id="btnWorkroomEvent" class="btn-cyan">🎭 Evento Workroom</button>
+          <button id="btnEvalJudges" class="btn-gold">⚖️ Calificar Reto</button>
+          <button id="btnProceedStage" class="btn-primary">🎤 Continuar</button>
+        </div>
+      </div>
+
+      <div class="rumail-box">
+        <div class="row" style="justify-content:space-between;">
+          <strong style="color:var(--gold-bright);">💌 RuMail</strong>
+          <button id="btnNewRuMail" style="padding:4px 10px;font-size:0.74rem;">Nueva Frase</button>
+        </div>
+        <div id="ruMailQuote" style="margin-top:6px;font-size:0.96rem;"></div>
+        <div id="workroomDramaLog" style="color:#f5d0fe;margin-top:6px;font-size:0.82rem;"></div>
+      </div>
+
+      <div class="sheet-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="sticky-name">Reina</th><th>Puntaje</th><th>Veredicto Jueces</th><th>Placements (Host)</th>
+            </tr>
+          </thead>
+          <tbody id="epBody"></tbody>
+        </table>
+      </div>
+
+      <div class="glass-panel" style="margin-top:14px;">
+        <div class="card-head" style="margin-bottom:6px;">
+          <h3>💎 Runway Mini-Cards</h3>
+          <button id="btnGenLookCards" class="btn-cyan">✨ Generar Fichas</button>
+        </div>
+        <div id="lookCardsGrid" class="mini-card-grid"></div>
+      </div>
+
+      <div class="glass-panel" style="margin-top:14px;">
+        <label>🎬 Confessional / Frase Icónica del Episodio
+          <input id="epConfessional" placeholder="Ej: '¡En este Workroom nadie está a salvo!'" />
+        </label>
+        <div class="row" style="margin-top:10px;">
+          <button id="btnOpenRecap" class="btn-gold">📱 Generar Recap 9:16</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2B. DELIBERACION ALL STARS -->
+    <section id="tab-deliberation" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>💬 Deliberación All Stars (Pre-Lip-Sync For Your Legacy)</h2>
+          <p class="muted" style="margin:4px 0 0;">El Top 2 delibera a quién eliminar del Bottom; tú puedes hacer override como Host.</p>
+        </div>
+        <button id="btnGoToAllStarsLipSync" class="btn-primary">🎤 Ir al Lip-Sync del Top 2</button>
+      </div>
+      <div id="deliberationCards" class="grid"></div>
+      <div class="glass-panel" style="margin-top:14px;">
+        <label>Host Override — Eliminada Elegida
+          <select id="delibElimTarget"></select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. LIP-SYNC STAGE -->
+    <section id="tab-lipsync" class="card hidden">
+      <div class="stage-banner">
+        <div class="card-head">
+          <div>
+            <h2 id="lsStageTitle" style="color:#fff;">Lip-Sync Stage</h2>
+            <div id="lsSongPill" style="color:var(--gold-bright);font-weight:800;font-size:0.86rem;margin-top:4px;"></div>
+          </div>
+          <div class="row">
+            <select id="lsVibeSelect">
+              <option value="high-energy">Vibe: High-Energy</option>
+              <option value="ballad">Vibe: Ballad</option>
+              <option value="camp/theater">Vibe: Camp / Theater</option>
+            </select>
+            <select id="lsGimmickSelect">
+              <option value="none">Gimmick: Ninguno</option>
+              <option value="reveal">Gimmick: Reveal</option>
+              <option value="split">Gimmick: Split</option>
+              <option value="prop">Gimmick: Prop</option>
+            </select>
+            <button id="btnReplayNarrative" class="btn-gold">✨ Narrar Lip-Sync</button>
+          </div>
+        </div>
+
+        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:800;">
+          🔥 Presión del Público: <span id="crowdPressureVal">76%</span>
+        </div>
+        <div class="pressure-track"><div id="crowdPressureBar" class="pressure-fill"></div></div>
+
+        <div id="lsArena" class="stage-arena"></div>
+        <div id="lsNarrative" class="narration-box"></div>
+
+        <div id="lsRegularDoubles" class="row hidden" style="margin-top:16px;justify-content:center;">
+          <button id="btnDoubleShantay" class="btn-cyan">✨ DOBLE SHANTAY (Se quedan / ganan ambas)</button>
+          <button id="btnDoubleSashay" class="btn-danger">💔 DOBLE SASHAY (Se van ambas)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3B. LIPSTICK REVEAL -->
+    <section id="tab-lipstick" class="card hidden">
+      <div class="lipstick-card">
+        <h2 style="color:var(--gold-bright);">💄 Lipstick Reveal — All Stars</h2>
+        <p id="lipstickAnnouncement" style="font-size:1rem;line-height:1.6;margin-top:12px;"></p>
+        <div class="lipstick-tube" id="lipstickTubeLabel">💄 LIPSTICK</div>
+        <div class="row" style="justify-content:center;margin-top:14px;">
+          <button id="btnFinishAllStarsEpisode" class="btn-gold">✅ Confirmar Eliminación y Cerrar Episodio</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. TRACK RECORD -->
+    <section id="tab-track" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>Track Record (Estilo Spreadsheet)</h2>
+          <p class="muted" style="margin:4px 0 0;">Ganadora arriba, finalistas debajo y eliminadas de mayor a menor placement (1ra eliminada al fondo).</p>
+        </div>
+        <div class="row">
+          <button id="btnCopyTSV" class="btn-gold">📋 Copiar TSV (Google Sheets)</button>
+          <button id="btnCopyEmojiSheet" class="btn-cyan">🎨 Copiar Emoji Sheet</button>
+        </div>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <span class="legend-pill p-WIN_PLUS">WIN+</span>
+        <span class="legend-pill p-WIN_DARK">WIN</span>
+        <span class="legend-pill p-WIN_LIGHT">WIN (AS)</span>
+        <span class="legend-pill p-TOP2">TOP2</span>
+        <span class="legend-pill p-HIGH">HIGH</span>
+        <span class="legend-pill p-SAFE">SAFE</span>
+        <span class="legend-pill p-LOW">LOW</span>
+        <span class="legend-pill p-BTTM">BTTM</span>
+        <span class="legend-pill p-ELIM">ELIM</span>
+      </div>
+      <div class="sheet-wrap">
+        <table>
+          <thead id="trackHead"></thead>
+          <tbody id="trackBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. STATS & PUBLICO -->
+    <section id="tab-stats" class="card hidden">
+      <h2>Stats, Confesionales & Recepción del Público</h2>
+      <div class="sheet-wrap" style="margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Placement</th><th class="sticky-name">Reina</th><th>WIN+</th><th>WIN</th><th>TOP2</th>
+              <th>HIGH</th><th>SAFE</th><th>LOW</th><th>BTTM</th><th>Recepción</th><th>Notas / Frases</th>
+            </tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5B. RELACIONES -->
+    <section id="tab-relations" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>Matriz de Relaciones</h2>
+          <p class="muted" style="margin:4px 0 0;">amigas, conocidas, enemigas, se odian, compañeras, familia.</p>
+        </div>
+        <button id="btnRandomizeRelTab" class="btn-gold">⚡ Aleatorizar Relaciones</button>
+      </div>
+      <div class="sheet-wrap">
+        <table>
+          <thead id="relHead"></thead>
+          <tbody id="relBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. GRAN FINAL -->
+    <section id="tab-finale" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>👑 Gran Final Épica</h2>
+          <p class="muted" style="margin:4px 0 0;">Se guarda directamente como capítulo <strong>FINALE</strong> en el Track Record.</p>
+        </div>
+        <div class="row">
+          <select id="finaleFormatSelect">
+            <option value="TOP3">TOP3 (Talento + Best Drag → Host elige Top 2 · 3rd → LFTC)</option>
+            <option value="TOP4_LFTC">TOP4_LFTC (2 parejas aleatorias · 3/4 → LFTC)</option>
+          </select>
+          <button id="btnEvalFinale" class="btn-gold">✨ Evaluar Talento & Best Drag</button>
+          <button id="btnStartFinaleStage" class="btn-primary">🎤 Continuar al Lip-Sync For The Crown</button>
+        </div>
+      </div>
+
+      <div id="finaleCards" class="grid"></div>
+
+      <div id="finalePickTop2" class="glass-panel hidden" style="margin-top:14px;">
+        <h3>Host: Escoge el Top 2 de la Temporada (la restante queda 3RD)</h3>
+        <div class="row" style="margin-top:10px;">
+          <label>Finalista 1 <select id="pickTop2A"></select></label>
+          <label>Finalista 2 <select id="pickTop2B"></select></label>
+          <button id="btnLaunchTop3LFTC" class="btn-primary">🎤 Lip-Sync For The Crown</button>
+        </div>
+      </div>
+
+      <div id="finaleCrownBanner" class="stage-banner hidden" style="margin-top:16px;text-align:center;"></div>
+    </section>
+
+    <!-- HALL OF FAME -->
+    <section id="tab-hof" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>🏆 Hall of Fame</h2>
+          <p class="muted" style="margin:4px 0 0;">Archivo persistente de reinas coronadas.</p>
+        </div>
+        <button id="btnManualHof" class="btn-gold">+ Archivar Ganadora Actual</button>
+      </div>
+      <div id="hofGrid" class="grid"></div>
+    </section>
+
+    <!-- RECAP -->
+    <section id="tab-recap" class="card hidden">
+      <div class="card-head">
+        <h2>📱 Share / Recap (9:16 & Sheets)</h2>
+        <button id="btnCopyRecap" class="btn-gold">📋 Copiar Resumen</button>
+      </div>
+      <div class="grid" style="grid-template-columns:minmax(270px,400px) 1fr;align-items:start;">
+        <div id="storyPreview916" class="story-card-916"></div>
+        <div class="glass-panel">
+          <textarea id="recapText" rows="16" style="width:100%;border-radius:14px;padding:12px;"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. VAULT -->
+    <section id="tab-vault" class="card hidden">
+      <div class="card-head">
+        <div>
+          <h2>Temporadas Guardadas & Respaldo Local</h2>
+          <p class="muted" style="margin:4px 0 0;">Guarda temporadas oficiales en <code>localStorage</code> o exporta/importa JSON.</p>
+        </div>
+        <div class="row">
+          <button id="btnSaveOfficial" class="btn-primary">💾 Guardar como Temporada Oficial</button>
+          <button id="btnExportJson" class="btn-gold">⬇️ Exportar JSON</button>
+          <label class="btn-cyan" style="cursor:pointer;">
+            ⬆️ Importar JSON <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+      <div id="savedSeasonsList" class="grid"></div>
+    </section>
+  </main>
+
+  <script>
+    const CHALLENGES = [
+      "DISEÑO", "SHOW DE TALENTO", "ACTUACION", "IMPROVISACION", "SNACH GAME",
+      "BALL", "GIRL GROUPS", "MUSICAL", "ROAST", "MAKE OVER",
+      "STAND UP", "ADVERT", "DANCE", "RUMIX"
+    ];
+    const RECEPTIONS = [
+      "AMADAS", "ODIADAS", "QUERIDAS", "IGNORADAS", "FAVORITA", "OLVIDABLES", "POLÉMICAS"
+    ];
+    const RELATIONS = [
+      "amigas", "conocidas", "enemigas", "se odian", "compañeras", "familia"
+    ];
+    const GLAM_NAMES = [
+      "Valentina Nova", "Kiki Monroe", "Sasha Velvet", "Aura Diamond", "Divina Chrome",
+      "Roxy Mirage", "Lola Sapphire", "Nyx Royale", "Trixie Quartz", "Bella Prism",
+      "Zara Soleil", "Mía Stardust", "Carla Noir", "Gala Vesper", "Luna Couture"
+    ];
+    const RUMIAL_QUOTES = [
+      "¡Señoras y señores, el Workroom arde y el cronómetro ya corre!",
+      "Un buen look abre puertas, pero la actitud corona.",
+      "Hoy nadie está a salvo de las críticas del panel.",
+      "¿Quién se lleva la corona y quién empaca su labial?"
+    ];
+    const WORKROOM_EVENTS = [
+      "Ruptura de alianza en el espejo: dos reinas dejaron de hablarse.",
+      "Crisis de vestuario: se rompió el cierre a 20 minutos de pasarela.",
+      "Glow-up sorpresa: el maquillaje de la semana superó todas las expectativas.",
+      "Chisme caliente en el Workroom: la recepción del público cambió."
+    ];
+    const STORAGE_KEY = "DRAG_RACE_HOST_SIM_FINAL_V1";
+    const HOF_KEY = "DRAG_RACE_HOF_FINAL_V1";
+
+    let state = {
+      title: "Temporada 1",
+      franchiseTag: "Dagmar's Drag Race",
+      hostName: "Dagmar",
+      episodeCount: 8,
+      premiereType: "REGULAR",
+      formatMode: "REGULAR",
+      winnersPerWeek: 1,
+      finaleFormat: "TOP3",
+      chaosMode: false,
+      currentEp: 1,
+      elimCounter: 0,
+      queens: [],
+      episodes: [],
+      relationships: {},
+      dramaLog: [],
+      finaleData: { evaluated: false, scores: {}, top2Ids: [], bracketPairs: [], winnerId: null, runnerUpId: null },
+      lsContext: null,
+      lastLipSyncWinnerId: null,
+      lastLipSyncLoserId: null,
+      allStarsElimTargetId: null,
+      crownedWinnerId: null
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+    function launchConfetti() {
+      const layer = document.getElementById("confettiLayer");
+      const colors = ["#ff4fa3", "#ffd166", "#00bcd4", "#ffffff", "#0d47a1"];
+      for (let i = 0; i < 48; i++) {
+        const p = document.createElement("div");
+        p.className = "confetti-piece";
+        p.style.left = Math.random() * 100 + "vw";
+        p.style.background = colors[i % colors.length];
+        p.style.animationDuration = (1.8 + Math.random() * 1.8) + "s";
+        layer.appendChild(p);
+        setTimeout(() => p.remove(), 3800);
+      }
+    }
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+    function relKey(a, b) { return [a, b].sort().join("__"); }
+    function getRel(a, b) { return state.relationships[relKey(a, b)] || "conocidas"; }
+    function setRel(a, b, val) { state.relationships[relKey(a, b)] = val; }
+
+    function queenAvatarSvg(q, big = false) {
+      const sz = big ? 74 : 36;
+      const hair = q.hairColor || "#e91e8c";
+      const crown = q.crownColor || "#ffd166";
+      const outfit = q.outfitColor || "#0d47a1";
+      return `
+        <svg width="${sz}" height="${sz}" viewBox="0 0 64 64" style="border-radius:12px;flex-shrink:0;background:#1a1026;">
+          <circle cx="32" cy="34" r="17" fill="#ffe0cc" />
+          <path d="M12 34 C12 14, 52 14, 52 34 C54 44, 48 52, 44 54 L20 54 C16 52, 10 44, 12 34 Z" fill="${hair}" opacity="0.92" />
+          <circle cx="32" cy="35" r="13" fill="#ffe5d4" />
+          <circle cx="27" cy="34" r="2.2" fill="#1b1224" />
+          <circle cx="37" cy="34" r="2.2" fill="#1b1224" />
+          <path d="M27 42 Q32 47 37 42" stroke="#d81b60" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          <path d="M14 62 Q32 49 50 62 Z" fill="${outfit}" />
+          <polygon points="18,18 24,8 32,15 40,8 46,18" fill="${crown}" />
+        </svg>
+      `;
+    }
+
+    function loadVault() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { seasons: [] }; }
+      catch { return { seasons: [] }; }
+    }
+    function saveVault(v) { localStorage.setItem(STORAGE_KEY, JSON.stringify(v)); }
+    function loadHof() {
+      try { return JSON.parse(localStorage.getItem(HOF_KEY)) || []; }
+      catch { return []; }
+    }
+    function saveHof(h) { localStorage.setItem(HOF_KEY, JSON.stringify(h)); }
+
+    function initUI() {
+      const cnt = document.getElementById("castCount");
+      for (let i = 8; i <= 15; i++) {
+        const o = document.createElement("option");
+        o.value = i; o.textContent = i + " reinas";
+        if (i === 10) o.selected = true;
+        cnt.appendChild(o);
+      }
+      document.getElementById("epChallenge").innerHTML = CHALLENGES.map(c => `<option value="${c}">${c}</option>`).join("");
+      buildCastEditor(10);
+      renderHof();
+      renderVault();
+    }
+
+    function buildCastEditor(count, existing = []) {
+      const tbody = document.getElementById("castEditorBody");
+      tbody.innerHTML = "";
+      const hairOpts = ["#e91e8c", "#ffd166", "#111111", "#00bcd4", "#9c27b0", "#ff5722"];
+      const crownOpts = ["#ffd166", "#e0f7fa", "#ff4fa3", "#ffffff"];
+      const outfitOpts = ["#0d47a1", "#e91e8c", "#6a1b9a", "#00838f", "#c62828", "#2e7d32"];
+      for (let i = 0; i < count; i++) {
+        const q = existing[i] || {
+          name: GLAM_NAMES[i] || `Reina ${i + 1}`,
+          attrs: { design: 70, acting: 70, comedy: 70, dance: 70, runway: 70 },
+          hairColor: hairOpts[i % hairOpts.length],
+          crownColor: crownOpts[i % crownOpts.length],
+          outfitColor: outfitOpts[i % outfitOpts.length],
+          reception: RECEPTIONS[i % RECEPTIONS.length]
+        };
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="sticky-name"><div class="queen-avatar-wrap">${queenAvatarSvg(q)}<span>#${i + 1}</span></div></td>
+          <td><input data-k="name" value="${esc(q.name)}" style="min-width:130px" /></td>
+          <td><input type="number" min="1" max="100" data-k="design" value="${q.attrs.design}" style="width:62px" /></td>
+          <td><input type="number" min="1" max="100" data-k="acting" value="${q.attrs.acting}" style="width:62px" /></td>
+          <td><input type="number" min="1" max="100" data-k="comedy" value="${q.attrs.comedy}" style="width:62px" /></td>
+          <td><input type="number" min="1" max="100" data-k="dance" value="${q.attrs.dance}" style="width:62px" /></td>
+          <td><input type="number" min="1" max="100" data-k="runway" value="${q.attrs.runway}" style="width:62px" /></td>
+          <td><input type="color" data-k="hairColor" value="${q.hairColor}" /></td>
+          <td><input type="color" data-k="crownColor" value="${q.crownColor}" /></td>
+          <td><input type="color" data-k="outfitColor" value="${q.outfitColor}" /></td>
+          <td>
+            <select data-k="reception">
+              ${RECEPTIONS.map(r => `<option ${q.reception===r?"selected":""}>${r}</option>`).join("")}
+            </select>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function readEditorCast() {
+      return [...document.querySelectorAll("#castEditorBody tr")].map((tr, i) => {
+        const v = k => tr.querySelector(`[data-k="${k}"]`).value;
+        return {
+          id: "q_" + i + "_" + Math.random().toString(36).slice(2, 6),
+          name: v("name").trim() || `Reina ${i + 1}`,
+          attrs: {
+            design: +v("design") || 60,
+            acting: +v("acting") || 60,
+            comedy: +v("comedy") || 60,
+            dance: +v("dance") || 60,
+            runway: +v("runway") || 60
+          },
+          hairColor: v("hairColor"),
+          crownColor: v("crownColor"),
+          outfitColor: v("outfitColor"),
+          reception: v("reception"),
+          alive: true,
+          elimOrder: null,
+          finalPlacement: null,
+          history: [],
+          notes: []
+        };
+      });
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll("main > section").forEach(s => s.classList.toggle("hidden", s.id !== "tab-" + tab));
+      if (tab === "episode") renderEpisode();
+      if (tab === "deliberation") renderDeliberation();
+      if (tab === "lipsync") renderLipSyncStage();
+      if (tab === "lipstick") renderLipstickReveal();
+      if (tab === "track") renderTrackRecord();
+      if (tab === "stats") renderStats();
+      if (tab === "relations") renderRelations();
+      if (tab === "reunion") renderReunion();
+      if (tab === "finale") renderFinale();
+      if (tab === "hof") renderHof();
+      if (tab === "vault") renderVault();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("castCount").addEventListener("change", e => buildCastEditor(+e.target.value, readEditorCast()));
+
+    document.getElementById("btnRandomizeNames").addEventListener("click", () => {
+      const cur = readEditorCast().map((q, i) => ({ ...q, name: GLAM_NAMES[(i + Math.floor(Math.random()*5)) % GLAM_NAMES.length] }));
+      buildCastEditor(cur.length, cur);
+      showToast("Nombres glam actualizados.");
+    });
+    document.getElementById("btnRandomStats").addEventListener("click", () => {
+      const cur = readEditorCast().map(q => ({
+        ...q,
+        attrs: {
+          design: 35 + Math.floor(Math.random() * 66),
+          acting: 35 + Math.floor(Math.random() * 66),
+          comedy: 35 + Math.floor(Math.random() * 66),
+          dance: 35 + Math.floor(Math.random() * 66),
+          runway: 35 + Math.floor(Math.random() * 66)
+        }
+      }));
+      buildCastEditor(cur.length, cur);
+      showToast("Stats aleatorios generados.");
+    });
+    document.getElementById("btnRandomReception").addEventListener("click", () => {
+      const cur = readEditorCast().map(q => ({ ...q, reception: RECEPTIONS[Math.floor(Math.random() * RECEPTIONS.length)] }));
+      buildCastEditor(cur.length, cur);
+      showToast("Recepción del público aleatorizada.");
+    });
+    function randomizeRelationsNow() {
+      const cast = state.queens.length ? state.queens : readEditorCast();
+      state.queens = cast;
+      state.relationships = {};
+      for (let i = 0; i < cast.length; i++) {
+        for (let j = i + 1; j < cast.length; j++) {
+          setRel(cast[i].id, cast[j].id, RELATIONS[Math.floor(Math.random() * RELATIONS.length)]);
+        }
+      }
+      renderRelations();
+      showToast("Relaciones aleatorias listas.");
+    }
+    document.getElementById("btnRandomRelations").addEventListener("click", randomizeRelationsNow);
+    document.getElementById("btnRandomizeRelTab").addEventListener("click", randomizeRelationsNow);
+
+    // Alumni Vault
+    document.getElementById("btnAlumniToggle").addEventListener("click", () => {
+      document.getElementById("alumniPicker").classList.toggle("hidden");
+      renderAlumniPicker();
+    });
+    document.getElementById("alumniFranchiseFilter").addEventListener("change", renderAlumniPicker);
+    function renderAlumniPicker() {
+      const filter = document.getElementById("alumniFranchiseFilter").value;
+      const vault = loadVault();
+      const pool = [];
+      vault.seasons.forEach(s => {
+        const fr = s.franchiseTag || "Dagmar's Drag Race";
+        if (filter !== "ALL" && fr !== filter) return;
+        s.queens.forEach(q => pool.push({
+          name: q.name,
+          seasonLabel: `${fr} · ${s.title}`,
+          placement: q.finalPlacement || (q.alive ? "FINALIST" : "ELIM"),
+          attrs: q.attrs,
+          hairColor: q.hairColor,
+          crownColor: q.crownColor,
+          outfitColor: q.outfitColor,
+          reception: q.reception
+        }));
+      });
+      window._alumniPool = pool;
+      document.getElementById("alumniList").innerHTML = pool.length
+        ? pool.map((a, idx) => `
+            <label class="alumni-item">
+              <input type="checkbox" class="alumni-chk" value="${idx}" />
+              ${queenAvatarSvg(a)}
+              <div>
+                <div style="font-weight:900;">${esc(a.name)}</div>
+                <div class="muted" style="font-size:0.72rem;">${esc(a.seasonLabel)} · <strong>${esc(a.placement)}</strong></div>
+              </div>
+            </label>
+          `).join("")
+        : `<p class="muted">No hay veteranas guardadas para ese filtro.</p>`;
+    }
+    document.getElementById("btnApplyAlumni").addEventListener("click", () => {
+      const idxs = [...document.querySelectorAll(".alumni-chk:checked")].map(c => +c.value);
+      if (!idxs.length) return showToast("Selecciona al menos una reina.");
+      const cur = readEditorCast();
+      idxs.slice(0, cur.length).forEach((idx, i) => {
+        const a = window._alumniPool[idx];
+        cur[i] = { ...cur[i], ...a };
+      });
+      buildCastEditor(cur.length, cur);
+      showToast("Veteranas injectadas al cast.");
+    });
+
+    // Start Season
+    document.getElementById("btnStartSeason").addEventListener("click", () => {
+      const cast = readEditorCast();
+      state = {
+        title: document.getElementById("seasonTitle").value.trim() || "Temporada 1",
+        franchiseTag: document.getElementById("franchiseTag").value,
+        hostName: document.getElementById("hostName").value.trim() || "Dagmar",
+        episodeCount: +document.getElementById("episodeCount").value || 8,
+        premiereType: document.getElementById("premiereType").value,
+        formatMode: document.getElementById("formatMode").value,
+        winnersPerWeek: +document.getElementById("winnersPerWeek").value,
+        finaleFormat: document.getElementById("finaleFormat").value,
+        chaosMode: document.getElementById("chaosMode").checked,
+        currentEp: 1,
+        elimCounter: 0,
+        queens: cast,
+        episodes: [],
+        relationships: {},
+        dramaLog: [],
+        finaleData: { evaluated: false, scores: {}, top2Ids: [], bracketPairs: [], winnerId: null, runnerUpId: null },
+        lsContext: null,
+        lastLipSyncWinnerId: null,
+        lastLipSyncLoserId: null,
+        allStarsElimTargetId: null,
+        crownedWinnerId: null
+      };
+      for (let i = 0; i < cast.length; i++) {
+        for (let j = i + 1; j < cast.length; j++) {
+          setRel(cast[i].id, cast[j].id, RELATIONS[Math.floor(Math.random() * RELATIONS.length)]);
+        }
+      }
+      document.getElementById("ruMailQuote").textContent = `${state.hostName}: "${RUMIAL_QUOTES[0]}"`;
+      switchTab("episode");
+      showToast("¡Temporada iniciada!");
+    });
+
+    function getActiveQueensForEp(epNum) {
+      const alive = state.queens.filter(q => q.alive);
+      if (state.premiereType === "DOUBLE" && (epNum === 1 || epNum === 2)) {
+        const half = Math.ceil(state.queens.length / 2);
+        const ids = new Set((epNum === 1 ? state.queens.slice(0, half) : state.queens.slice(half)).map(q => q.id));
+        return alive.filter(q => ids.has(q.id));
+      }
+      return alive;
+    }
+
+    function ensureEpisode(epNum) {
+      let ep = state.episodes.find(e => e.number === epNum);
+      if (!ep) {
+        ep = {
+          number: epNum,
+          challenge: document.getElementById("epChallenge").value,
+          placements: {},
+          scores: {},
+          critiques: {},
+          confessional: ""
+        };
+        state.queens.forEach(q => {
+          ep.placements[q.id] = "SAFE";
+          ep.scores[q.id] = 70;
+          ep.critiques[q.id] = "Inicia en SAFE.";
+        });
+        state.episodes.push(ep);
+      }
+      return ep;
+    }
+
+    function placementCodesForMode() {
+      if (state.formatMode === "ALL_STARS") {
+        return ["WIN_DARK", "WIN_LIGHT", "HIGH", "SAFE", "LOW", "BTTM", "ELIM"];
+      }
+      return ["WIN_PLUS", "WIN", "TOP2", "HIGH", "SAFE", "LOW", "BTTM", "ELIM"];
+    }
+
+    function renderEpisode() {
+      const ep = ensureEpisode(state.currentEp);
+      document.getElementById("epTitle").textContent = `Episodio ${ep.number} de ${state.episodeCount} · ${state.title}`;
+      document.getElementById("epChallenge").value = ep.challenge;
+      document.getElementById("epConfessional").value = ep.confessional || "";
+      const active = getActiveQueensForEp(ep.number);
+      const codes = placementCodesForMode();
+
+      document.getElementById("epBody").innerHTML = active.map(q => {
+        const cur = ep.placements[q.id] || "SAFE";
+        return `
+          <tr>
+            <td class="sticky-name"><div class="queen-avatar-wrap">${queenAvatarSvg(q)}<span>${esc(q.name)}</span></div></td>
+            <td><strong>${ep.scores[q.id] ?? 70}</strong>/100</td>
+            <td style="text-align:left;font-size:0.78rem;">${esc(ep.critiques[q.id] || "")}</td>
+            <td>
+              <div class="chip-group">
+                ${codes.map(c => `<button class="place-chip p-${c} ${cur===c?"active":""}" onclick="setEpPlacement('${q.id}','${c}')">${c}</button>`).join("")}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    window.setEpPlacement = function(qid, code) {
+      const ep = ensureEpisode(state.currentEp);
+      ep.placements[qid] = code;
+      renderEpisode();
+    };
+
+    document.getElementById("epChallenge").addEventListener("change", e => {
+      ensureEpisode(state.currentEp).challenge = e.target.value;
+    });
+    document.getElementById("btnNewRuMail").addEventListener("click", () => {
+      document.getElementById("ruMailQuote").textContent = `${state.hostName}: "${RUMIAL_QUOTES[Math.floor(Math.random()*RUMIAL_QUOTES.length)]}"`;
+    });
+    document.getElementById("btnWorkroomEvent").addEventListener("click", () => {
+      const ev = WORKROOM_EVENTS[Math.floor(Math.random() * WORKROOM_EVENTS.length)];
+      state.dramaLog.push(`EP${state.currentEp}: ${ev}`);
+      document.getElementById("workroomDramaLog").textContent = "🎭 " + state.dramaLog.slice(-2).join(" | ");
+      if (state.queens.length >= 2) {
+        const a = state.queens[Math.floor(Math.random() * state.queens.length)];
+        const b = state.queens[Math.floor(Math.random() * state.queens.length)];
+        if (a.id !== b.id) {
+          setRel(a.id, b.id, RELATIONS[Math.floor(Math.random() * RELATIONS.length)]);
+          a.reception = RECEPTIONS[Math.floor(Math.random() * RECEPTIONS.length)];
+        }
+      }
+      showToast("Evento de Workroom aplicado.");
+    });
+    document.getElementById("btnEvalJudges").addEventListener("click", () => {
+      const ep = ensureEpisode(state.currentEp);
+      const active = getActiveQueensForEp(ep.number);
+      active.forEach(q => {
+        const base = (q.attrs.design + q.attrs.acting + q.attrs.comedy + q.attrs.dance + q.attrs.runway) / 5;
+        const sc = Math.max(25, Math.min(100, Math.round(base + (Math.random()*24 - 12))));
+        ep.scores[q.id] = sc;
+        ep.critiques[q.id] = sc >= 88 ? "Fantástica en el reto." : sc >= 72 ? "Sólida y segura." : sc >= 55 ? "Irregular en pasarela." : "Tropiezo fuerte.";
+        ep.placements[q.id] = "SAFE";
+      });
+      renderEpisode();
+      showToast("Jueces calificaron el episodio.");
+    });
+    document.getElementById("btnGenLookCards").addEventListener("click", () => {
+      const looks = ["Alta Costura Neon", "Corsé de Espejos", "Silueta Escultural", "Glamour Imperial"];
+      const notes = ["Pura fantasía.", "Sin piedad en la pasarela.", "Acabado impecable."];
+      const active = getActiveQueensForEp(state.currentEp);
+      document.getElementById("lookCardsGrid").innerHTML = active.map(q => `
+        <div class="glass-panel">
+          <div class="queen-avatar-wrap">${queenAvatarSvg(q)}<strong>${esc(q.name)}</strong></div>
+          <div style="font-size:0.78rem;margin-top:6px;">Runway: <strong>${looks[Math.floor(Math.random()*looks.length)]}</strong></div>
+          <div class="muted" style="font-size:0.74rem;">"${notes[Math.floor(Math.random()*notes.length)]}"</div>
+        </div>
+      `).join("");
+    });
+
+    document.getElementById("btnProceedStage").addEventListener("click", () => {
+      const ep = ensureEpisode(state.currentEp);
+      ep.confessional = document.getElementById("epConfessional").value.trim();
+      const active = getActiveQueensForEp(ep.number);
+
+      if (state.premiereType === "DOUBLE" && (ep.number === 1 || ep.number === 2)) {
+        const picked = active.filter(q => ["WIN_DARK", "WIN_LIGHT", "WIN", "WIN_PLUS", "TOP2"].includes(ep.placements[q.id]));
+        const fighters = picked.length >= 2 ? picked.slice(0, 2) : active.slice(0, 2);
+        state.lsContext = { mode: "DOUBLE_PREMIERE_LSFTW", fighters };
+        switchTab("lipsync");
+        return;
+      }
+
+      if (state.premiereType === "SLAYER" && ep.number === 1) {
+        const top2 = active.filter(q => ["WIN_DARK","WIN_LIGHT","WIN","TOP2"].includes(ep.placements[q.id]));
+        const fighters = top2.length >= 2 ? top2.slice(0, 2) : active.slice(0, 2);
+        state.lsContext = { mode: "SLAYER_LSFW", fighters };
+        switchTab("lipsync");
+        return;
+      }
+
+      if (state.formatMode === "ALL_STARS") {
+        const top2 = active.filter(q => ["WIN_DARK","WIN_LIGHT","WIN"].includes(ep.placements[q.id]));
+        const fighters = top2.length >= 2 ? top2.slice(0, 2) : active.slice(0, 2);
+        state.lsContext = { mode: "AS_TOP2", fighters };
+        switchTab("deliberation");
+        return;
+      }
+
+      const bttm = active.filter(q => ep.placements[q.id] === "BTTM");
+      const fighters = bttm.length >= 2 ? bttm.slice(0, 2) : active.slice(-2);
+      state.lsContext = { mode: "REG_BTTM2", fighters };
+      switchTab("lipsync");
+    });
+
+    // All Stars Deliberation
+    function renderDeliberation() {
+      const ep = ensureEpisode(state.currentEp);
+      const active = getActiveQueensForEp(ep.number);
+      const top2 = state.lsContext?.fighters || active.slice(0, 2);
+      const bttm = active.filter(q => ep.placements[q.id] === "BTTM");
+      const pool = bttm.length ? bttm : active.filter(q => !top2.some(t => t.id === q.id));
+
+      document.getElementById("deliberationCards").innerHTML = top2.map(q => {
+        const pick = pool[Math.floor(Math.random() * pool.length)] || active[0];
+        return `
+          <div class="glass-panel">
+            <div class="queen-avatar-wrap">${queenAvatarSvg(q, false)}<strong>${esc(q.name)}</strong></div>
+            <p class="muted" style="margin-top:8px;">Propone eliminar a: <strong>${esc(pick?.name || "—")}</strong> por estrategia y track record.</p>
+          </div>
+        `;
+      }).join("");
+
+      const sel = document.getElementById("delibElimTarget");
+      sel.innerHTML = pool.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join("");
+      state.allStarsElimTargetId = sel.value;
+      sel.onchange = () => { state.allStarsElimTargetId = sel.value; };
+    }
+
+    document.getElementById("btnGoToAllStarsLipSync").addEventListener("click", () => {
+      state.allStarsElimTargetId = document.getElementById("delibElimTarget").value;
+      switchTab("lipsync");
+    });
+
+    // Lip-Sync Stage
+    function renderLipSyncStage() {
+      const ctx = state.lsContext;
+      if (!ctx || !ctx.fighters || ctx.fighters.length < 2) {
+        document.getElementById("lsArena").innerHTML = "<p>Selecciona reinas desde Episodio o Gran Final.</p>";
+        return;
+      }
+      const [a, b] = ctx.fighters;
+      const vibe = document.getElementById("lsVibeSelect").value;
+      const gimmick = document.getElementById("lsGimmickSelect").value;
+      const pressure = 60 + Math.floor(Math.random() * 38);
+      document.getElementById("crowdPressureVal").textContent = pressure + "%";
+      document.getElementById("crowdPressureBar").style.width = pressure + "%";
+
+      document.getElementById("lsStageTitle").textContent =
+        ctx.mode === "FINALE_LFTC" ? "👑 Lip-Sync For The Crown" :
+        ctx.mode === "AS_TOP2" ? "💎 Lip-Sync For Your Legacy" :
+        ctx.mode === "DOUBLE_PREMIERE_LSFTW" ? "✨ Double Premiere Lip-Sync For The Win" :
+        ctx.mode === "SLAYER_LSFW" ? "⚡ Slayer Premiere Lip-Sync For The Win" :
+        "🔥 Lip-Sync For Your Life";
+      document.getElementById("lsSongPill").textContent = `Vibe: ${vibe} · Gimmick: ${gimmick} · Haz clic en el icono de la ganadora`;
+
+      document.getElementById("lsArena").innerHTML = [a, b].map((q, idx) => `
+        <div class="fighter-card" onclick="pickLipSyncWinner(${idx})">
+          <div style="display:flex;justify-content:center;">${queenAvatarSvg(q, true)}</div>
+          <h3 style="color:#fff;margin-top:10px;">${esc(q.name)}</h3>
+          <div class="legend-pill p-HIGH" style="margin-top:8px;">Elegir Ganadora</div>
+        </div>
+      `).join("");
+
+      const perfs = ["FANTÁSTICO", "MUY BUENO", "NORMAL", "REGULAR", "MALO"];
+      const pa = perfs[Math.floor(Math.random()*perfs.length)];
+      const pb = perfs[Math.floor(Math.random()*perfs.length)];
+      let txt = `${a.name} did a ${pa} (${vibe}, ${gimmick}). ${b.name} did a ${pb} (${vibe}, ${gimmick}).`;
+      if (state.chaosMode && ctx.mode === "REG_BTTM2") {
+        txt += " 🌪️ Modo Chaos: ¡Puedes considerar DOBLE SHANTAY o DOBLE SASHAY!";
+      }
+      document.getElementById("lsNarrative").textContent = txt;
+
+      document.getElementById("lsRegularDoubles").classList.toggle("hidden", ctx.mode !== "REG_BTTM2");
+    }
+
+    document.getElementById("btnReplayNarrative").addEventListener("click", renderLipSyncStage);
+
+    window.pickLipSyncWinner = function(idx) {
+      const ctx = state.lsContext;
+      const winner = ctx.fighters[idx === 0 ? 0 : 1];
+      const loser = ctx.fighters[idx === 0 ? 1 : 0];
+      state.lastLipSyncWinnerId = winner.id;
+      state.lastLipSyncLoserId = loser.id;
+
+      if (ctx.mode === "FINALE_LFTC") {
+        if (ctx.stage === "PAIR1") {
+          ctx.pair1Winner = winner;
+          ctx.pair1Loser = loser;
+          loser.finalPlacement = "3/4"; loser.alive = false; loser.elimOrder = ++state.elimCounter;
+          ctx.stage = "PAIR2";
+          ctx.fighters = ctx.pair2;
+          renderLipSyncStage();
+          showToast(`${loser.name} queda 3/4. ¡Turno de la segunda pareja!`);
+          return;
+        }
+        if (ctx.stage === "PAIR2") {
+          ctx.pair2Winner = winner;
+          ctx.pair2Loser = loser;
+          loser.finalPlacement = "3/4"; loser.alive = false; loser.elimOrder = ++state.elimCounter;
+          ctx.stage = "CROWN";
+          ctx.fighters = [ctx.pair1Winner, ctx.pair2Winner];
+          renderLipSyncStage();
+          showToast(`${loser.name} queda 3/4. ¡Top 2 al Lip-Sync For The Crown!`);
+          return;
+        }
+        crownFinaleWinner(winner, loser);
+        return;
+      }
+
+      if (ctx.mode === "AS_TOP2") {
+        switchTab("lipstick");
+        return;
+      }
+
+      if (ctx.mode === "DOUBLE_PREMIERE_LSFTW") {
+        const ep = ensureEpisode(state.currentEp);
+        const active = getActiveQueensForEp(ep.number);
+        active.forEach(q => {
+          let code = ep.placements[q.id] || "SAFE";
+          if (q.id === winner.id) {
+            code = state.formatMode === "ALL_STARS" ? "WIN_DARK" : "WIN";
+          } else if (q.id === loser.id) {
+            code = state.formatMode === "ALL_STARS" ? "WIN_LIGHT" : "TOP2";
+          }
+          ep.placements[q.id] = code;
+          q.history[ep.number - 1] = code;
+          if (ep.confessional) q.notes.push(`EP${ep.number}: "${ep.confessional}"`);
+        });
+        advanceAfterEpisode();
+        return;
+      }
+
+      finalizeRegularEpisode({ mode: "SINGLE", winnerId: winner.id, loserId: loser.id });
+    };
+
+    document.getElementById("btnDoubleShantay").addEventListener("click", () => {
+      const [a, b] = state.lsContext.fighters;
+      finalizeRegularEpisode({ mode: "DOUBLE_SHANTAY", ids: [a.id, b.id] });
+    });
+    document.getElementById("btnDoubleSashay").addEventListener("click", () => {
+      const [a, b] = state.lsContext.fighters;
+      finalizeRegularEpisode({ mode: "DOUBLE_SASHAY", ids: [a.id, b.id] });
+    });
+
+    function finalizeRegularEpisode(outcome) {
+      const ep = ensureEpisode(state.currentEp);
+      const active = getActiveQueensForEp(ep.number);
+      active.forEach(q => {
+        let code = ep.placements[q.id] || "SAFE";
+        if (outcome.mode === "DOUBLE_SHANTAY" && outcome.ids.includes(q.id)) code = "HIGH";
+        if (outcome.mode === "DOUBLE_SASHAY" && outcome.ids.includes(q.id)) {
+          code = "ELIM"; q.alive = false; q.elimOrder = ++state.elimCounter;
+        }
+        if (outcome.mode === "SINGLE" && q.id === outcome.loserId && state.lsContext.mode === "REG_BTTM2") {
+          code = "ELIM"; q.alive = false; q.elimOrder = ++state.elimCounter;
+        }
+        ep.placements[q.id] = code;
+        q.history[ep.number - 1] = code;
+        if (ep.confessional) q.notes.push(`EP${ep.number}: "${ep.confessional}"`);
+      });
+      advanceAfterEpisode();
+    }
+
+    // Lipstick Reveal (All Stars)
+    function renderLipstickReveal() {
+      const [w, l] = state.lsContext.fighters;
+      const target = state.queens.find(q => q.id === state.allStarsElimTargetId) || state.queens.find(q => q.alive);
+      document.getElementById("lipstickAnnouncement").innerHTML =
+        `<strong>${esc(w.name)}</strong> FELICIDRAGUES ERES LA GANADORA DEL CAPITULO HAZ GANADO 10.000 DOLARES.<br>` +
+        `<strong>${esc(l.name)}</strong> buen trabajo estas a salvo.<br>` +
+        `Ahora <strong>${esc(w.name)}</strong>, con gran poder viene una gran responsabilidad. ¿A quién escoges eliminar?`;
+      document.getElementById("lipstickTubeLabel").textContent = `💄 ${target ? target.name.toUpperCase() : "LIPSTICK"}`;
+    }
+
+    document.getElementById("btnFinishAllStarsEpisode").addEventListener("click", () => {
+      const ep = ensureEpisode(state.currentEp);
+      const winId = state.lastLipSyncWinnerId;
+      const loseId = state.lastLipSyncLoserId;
+      const elimId = state.allStarsElimTargetId;
+      const active = getActiveQueensForEp(ep.number);
+      active.forEach(q => {
+        let code = ep.placements[q.id] || "SAFE";
+        if (q.id === winId) code = "WIN_DARK";
+        else if (q.id === loseId) code = "WIN_LIGHT";
+        if (q.id === elimId) { code = "ELIM"; q.alive = false; q.elimOrder = ++state.elimCounter; }
+        ep.placements[q.id] = code;
+        q.history[ep.number - 1] = code;
+        if (ep.confessional) q.notes.push(`EP${ep.number}: "${ep.confessional}"`);
+      });
+      advanceAfterEpisode();
+    });
+
+    function advanceAfterEpisode() {
+      const aliveCount = state.queens.filter(q => q.alive).length;
+      if (state.currentEp < state.episodeCount && aliveCount > 3) {
+        state.currentEp++;
+        switchTab("episode");
+        showToast(`Episodio guardado. Pasamos al Episodio ${state.currentEp}.`);
+      } else {
+        switchTab("finale");
+        showToast("¡Llegamos a la Gran Final!");
+      }
+    }
+
+    // Track Record (Winner-first)
+    function computeSortRank(q) {
+      if (q.finalPlacement === "WINNER") return 0;
+      if (q.finalPlacement === "RUNNER UP") return 1;
+      if (q.finalPlacement === "3RD") return 2;
+      if (q.finalPlacement === "3/4") return 3;
+      if (q.alive) return 4;
+      return 100 - (q.elimOrder || 0);
+    }
+
+    function renderTrackRecord() {
+      const ordered = [...state.queens].sort((a, b) => computeSortRank(a) - computeSortRank(b));
+      const hasFinale = state.episodes.some(e => e.isFinale);
+      const eps = state.episodes.filter(e => !e.isFinale).sort((a, b) => a.number - b.number);
+
+      let head = `<tr><th class="sticky-name">Reina</th><th>Place</th>`;
+      eps.forEach(ep => { head += `<th>EP${ep.number}<br><span style="font-size:0.68rem;">${esc(ep.challenge)}</span></th>`; });
+      if (hasFinale) head += `<th>FINALE</th>`;
+      head += `</tr>`;
+      document.getElementById("trackHead").innerHTML = head;
+
+      document.getElementById("trackBody").innerHTML = ordered.map(q => {
+        const place = q.finalPlacement || (q.alive ? "IN" : `#${state.queens.length - (q.elimOrder - 1) + 1}`);
+        const cells = eps.map(ep => {
+          const c = ep.placements[q.id] || q.history[ep.number - 1] || "-";
+          return `<td class="${c !== "-" ? "p-" + c : ""}">${c}</td>`;
+        }).join("");
+        const finCell = hasFinale ? `<td class="${q.finalPlacement === "WINNER" ? "p-WIN_PLUS" : "p-HIGH"}">${esc(q.finalPlacement || "-")}</td>` : "";
+        return `<tr><td class="sticky-name">${esc(q.name)}</td><td><strong>${esc(place)}</strong></td>${cells}${finCell}</tr>`;
+      }).join("");
+    }
+
+    function copyTrackText(mode) {
+      const ordered = [...state.queens].sort((a, b) => computeSortRank(a) - computeSortRank(b));
+      const eps = state.episodes.filter(e => !e.isFinale).sort((a, b) => a.number - b.number);
+      const emojiMap = { WIN_PLUS:"🟦", WIN_DARK:"🟦", WIN_LIGHT:"🩵", WIN:"🟦", TOP2:"🩵", HIGH:"🔹", SAFE:"⬜", LOW:"🟨", BTTM:"🟧", ELIM:"🟥" };
+      const lines = ordered.map(q => {
+        const cols = eps.map(ep => {
+          const c = ep.placements[q.id] || "-";
+          return mode === "emoji" ? (emojiMap[c] || "⬜") : c;
+        });
+        return [q.name, q.finalPlacement || "", ...cols].join(mode === "emoji" ? " " : "\t");
+      });
+      const ta = document.createElement("textarea");
+      ta.value = lines.join("\n");
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      showToast("Track Record copiado.");
+    }
+    document.getElementById("btnCopyTSV").addEventListener("click", () => copyTrackText("tsv"));
+    document.getElementById("btnCopyEmojiSheet").addEventListener("click", () => copyTrackText("emoji"));
+
+    // Stats
+    function renderStats() {
+      const ordered = [...state.queens].sort((a, b) => computeSortRank(a) - computeSortRank(b));
+      document.getElementById("statsBody").innerHTML = ordered.map(q => {
+        const cnt = c => q.history.filter(x => x === c).length;
+        return `
+          <tr>
+            <td><strong>${esc(q.finalPlacement || (q.alive ? "IN" : "ELIM"))}</strong></td>
+            <td class="sticky-name">${esc(q.name)}</td>
+            <td>${cnt("WIN_PLUS")}</td><td>${cnt("WIN_DARK") + cnt("WIN")}</td><td>${cnt("TOP2")}</td>
+            <td>${cnt("WIN_LIGHT") + cnt("HIGH")}</td><td>${cnt("SAFE")}</td><td>${cnt("LOW")}</td><td>${cnt("BTTM")}</td>
+            <td><span class="legend-pill p-HIGH">${esc(q.reception)}</span></td>
+            <td style="text-align:left;font-size:0.76rem;">${esc(q.notes.join(" · ") || "—")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // Relations
+    function renderRelations() {
+      const qs = state.queens;
+      if (!qs.length) return;
+      document.getElementById("relHead").innerHTML = `<tr><th class="sticky-name">Reina</th>${qs.map(q => `<th>${esc(q.name)}</th>`).join("")}</tr>`;
+      document.getElementById("relBody").innerHTML = qs.map(a => `
+        <tr>
+          <td class="sticky-name">${esc(a.name)}</td>
+          ${qs.map(b => {
+            if (a.id === b.id) return `<td>—</td>`;
+            const cur = getRel(a.id, b.id);
+            return `<td>
+              <select onchange="updateRel('${a.id}','${b.id}',this.value)">
+                ${RELATIONS.map(r => `<option ${r===cur?"selected":""}>${r}</option>`).join("")}
+              </select>
+            </td>`;
+          }).join("")}
+        </tr>
+      `).join("");
+    }
+    window.updateRel = function(a, b, val) { setRel(a, b, val); renderRelations(); };
+
+    // Finale
+    function renderFinale() {
+      const fmt = document.getElementById("finaleFormatSelect").value;
+      state.finaleFormat = fmt;
+      const finalists = state.queens.filter(q => q.alive);
+      const ratings = ["FANTÁSTICO", "BUENO", "NORMAL", "REGULAR", "MALO"];
+      document.getElementById("finaleCards").innerHTML = finalists.map(q => `
+        <div class="glass-panel">
+          <div class="queen-avatar-wrap">${queenAvatarSvg(q)}<strong>${esc(q.name)}</strong></div>
+          <div style="margin-top:8px;font-size:0.82rem;">Talento: <strong>${ratings[Math.floor(Math.random()*ratings.length)]}</strong></div>
+          <div style="font-size:0.82rem;">Best Drag: <strong>${ratings[Math.floor(Math.random()*ratings.length)]}</strong></div>
+        </div>
+      `).join("");
+      document.getElementById("finalePickTop2").classList.toggle("hidden", fmt !== "TOP3");
+      const opts = finalists.map(q => `<option value="${q.id}">${esc(q.name)}</option>`).join("");
+      document.getElementById("pickTop2A").innerHTML = opts;
+      document.getElementById("pickTop2B").innerHTML = opts;
+    }
+
+    document.getElementById("btnEvalFinale").addEventListener("click", renderFinale);
+
+    document.getElementById("btnLaunchTop3LFTC").addEventListener("click", () => {
+      const aId = document.getElementById("pickTop2A").value;
+      const bId = document.getElementById("pickTop2B").value;
+      if (aId === bId) return showToast("Elige dos finalistas distintas.");
+      const finalists = state.queens.filter(q => q.alive);
+      const third = finalists.find(q => q.id !== aId && q.id !== bId);
+      if (third) { third.finalPlacement = "3RD"; third.alive = false; third.elimOrder = ++state.elimCounter; }
+      state.lsContext = {
+        mode: "FINALE_LFTC",
+        stage: "CROWN",
+        fighters: [state.queens.find(q => q.id === aId), state.queens.find(q => q.id === bId)]
+      };
+      switchTab("lipsync");
+    });
+
+    document.getElementById("btnStartFinaleStage").addEventListener("click", () => {
+      const finalists = state.queens.filter(q => q.alive);
+      if (state.finaleFormat === "TOP4_LFTC" && finalists.length >= 4) {
+        const shuf = [...finalists].sort(() => Math.random() - 0.5);
+        state.lsContext = {
+          mode: "FINALE_LFTC",
+          stage: "PAIR1",
+          pair1: [shuf[0], shuf[1]],
+          pair2: [shuf[2], shuf[3]],
+          fighters: [shuf[0], shuf[1]]
+        };
+        switchTab("lipsync");
+      } else {
+        document.getElementById("finalePickTop2").classList.remove("hidden");
+        showToast("Selecciona el Top 2 para el Lip-Sync For The Crown.");
+      }
+    });
+
+    function crownFinaleWinner(winner, runnerUp) {
+      winner.finalPlacement = "WINNER";
+      if (runnerUp) runnerUp.finalPlacement = "RUNNER UP";
+      state.crownedWinnerId = winner.id;
+
+      const finEp = { number: state.episodes.length + 1, challenge: "FINALE", isFinale: true, placements: {} };
+      state.queens.forEach(q => {
+        finEp.placements[q.id] = q.finalPlacement || (q.alive ? "3/4" : "ELIM");
+      });
+      state.episodes.push(finEp);
+
+      const hof = loadHof();
+      hof.unshift({
+        id: "hof_" + Date.now(),
+        name: winner.name,
+        franchise: state.franchiseTag,
+        seasonTitle: state.title,
+        finaleFormat: state.finaleFormat,
+        trackSummary: (winner.history || []).join(" · ") || "WINNER",
+        hairColor: winner.hairColor,
+        crownColor: winner.crownColor,
+        outfitColor: winner.outfitColor
+      });
+      saveHof(hof);
+
+      launchConfetti();
+      switchTab("finale");
+      const banner = document.getElementById("finaleCrownBanner");
+      banner.classList.remove("hidden");
+      banner.innerHTML = `
+        <div style="display:flex;justify-content:center;">${queenAvatarSvg(winner, true)}</div>
+        <h2 style="color:var(--gold-bright);margin-top:10px;">👑 ${esc(winner.name)} ES LA GANADORA DE ${esc(state.title)}!</h2>
+        <p>Runner-Up: <strong>${esc(runnerUp?.name || "—")}</strong> · Capítulo FINALE guardado en Track Record y Hall of Fame.</p>
+      `;
+    }
+
+    // Hall of Fame
+    function renderHof() {
+      const hof = loadHof();
+      document.getElementById("hofGrid").innerHTML = hof.length
+        ? hof.map((h, idx) => `
+            <div class="hof-card">
+              <div style="font-size:0.74rem;font-weight:900;color:var(--magenta);">${esc(h.franchise)} · ${esc(h.seasonTitle)}</div>
+              <div style="display:flex;justify-content:center;margin:10px 0;">${queenAvatarSvg(h, true)}</div>
+              <h3>👑 ${esc(h.name)}</h3>
+              <div class="muted" style="font-size:0.76rem;margin:6px 0;">${esc(h.finaleFormat)}</div>
+              <div style="font-size:0.74rem;font-weight:700;background:#fff;padding:8px;border-radius:12px;">${esc(h.trackSummary)}</div>
+              <div class="row" style="justify-content:center;margin-top:10px;">
+                <button class="btn-danger" onclick="deleteHofWinner(${idx})">🗑️ Borrar</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted">Aún no hay ganadoras archivadas.</p>`;
+    }
+    window.deleteHofWinner = function(idx) {
+      const hof = loadHof();
+      const target = hof[idx];
+      if (!target) return;
+      const box = document.createElement("div");
+      box.className = "glass-panel";
+      box.style.marginBottom = "12px";
+      box.innerHTML = `
+        <span>¿Borrar a <strong>${esc(target.name)}</strong> del Hall of Fame?</span>
+        <span class="row" style="display:inline-flex;margin-left:10px;">
+          <button class="btn-danger" id="confirmDelHof">Confirmar</button>
+          <button id="cancelDelHof">Cancelar</button>
+        </span>
+      `;
+      const grid = document.getElementById("hofGrid");
+      grid.parentNode.insertBefore(box, grid);
+      document.getElementById("cancelDelHof").onclick = () => box.remove();
+      document.getElementById("confirmDelHof").onclick = () => {
+        hof.splice(idx, 1);
+        saveHof(hof);
+        box.remove();
+        renderHof();
+        showToast("Ganadora eliminada del Hall of Fame.");
+      };
+    };
+    document.getElementById("btnManualHof").addEventListener("click", () => {
+      const w = state.queens.find(q => q.id === state.crownedWinnerId) || state.queens.find(q => q.alive);
+      if (!w) return showToast("No hay ganadora activa.");
+      const hof = loadHof();
+      hof.unshift({ id: "hof_" + Date.now(), name: w.name, franchise: state.franchiseTag, seasonTitle: state.title, finaleFormat: state.finaleFormat, trackSummary: (w.history || []).join(" · ") || "WINNER", hairColor: w.hairColor, crownColor: w.crownColor, outfitColor: w.outfitColor });
+      saveHof(hof);
+      renderHof();
+      showToast("Archivada en Hall of Fame.");
+    });
+
+    // Recap
+    document.getElementById("btnOpenRecap").addEventListener("click", () => {
+      const ep = ensureEpisode(state.currentEp);
+      const lines = state.queens.map(q => `${q.name}: ${ep.placements[q.id] || "-"}`);
+      const text = `👑 ${state.title} (${state.franchiseTag}) — EP${ep.number} ${ep.challenge}\n` +
+        (ep.confessional ? `🎬 "${ep.confessional}"\n` : "") + lines.join("\n");
+      document.getElementById("recapText").value = text;
+      document.getElementById("storyPreview916").innerHTML = `
+        <div>
+          <div style="font-size:0.74rem;color:var(--gold-bright);font-weight:900;">${esc(state.franchiseTag)}</div>
+          <h3 style="color:#fff;margin-top:4px;">${esc(state.title)} · EP${ep.number}</h3>
+        </div>
+        <div style="font-size:0.8rem;background:rgba(0,0,0,0.35);padding:12px;border-radius:16px;">
+          ${lines.slice(0, 8).map(l => `<div>${esc(l)}</div>`).join("")}
+        </div>
+        <div style="font-size:0.78rem;color:var(--gold-bright);font-style:italic;">${ep.confessional ? `“${esc(ep.confessional)}”` : "Host Mode Activated"}</div>
+      `;
+      switchTab("recap");
+    });
+    document.getElementById("btnCopyRecap").addEventListener("click", () => {
+      const ta = document.getElementById("recapText");
+      ta.select(); document.execCommand("copy");
+      showToast("Recap copiado.");
+    });
+
+    // Vault
+    document.getElementById("btnSaveOfficial").addEventListener("click", () => {
+      const vault = loadVault();
+      vault.seasons.push(JSON.parse(JSON.stringify(state)));
+      saveVault(vault);
+      renderVault();
+      showToast("Temporada guardada como oficial.");
+    });
+    function renderVault() {
+      const vault = loadVault();
+      document.getElementById("savedSeasonsList").innerHTML = vault.seasons.length
+        ? vault.seasons.map((s, idx) => `
+            <div class="glass-panel">
+              <strong>${esc(s.title)}</strong> <span class="legend-pill p-HIGH">${esc(s.franchiseTag || "Drag Race")}</span>
+              <div class="muted" style="margin:6px 0;">${s.queens.map(q => esc(q.name)).join(", ")}</div>
+              <div class="row">
+                <button onclick="loadSeasonByIdx(${idx})">Cargar Temporada</button>
+                <button class="btn-danger" onclick="deleteSavedSeason(${idx})">🗑️ Borrar</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p class="muted">No hay temporadas guardadas todavía.</p>`;
+    }
+    window.deleteSavedSeason = function(idx) {
+      const vault = loadVault();
+      const target = vault.seasons[idx];
+      if (!target) return;
+      const box = document.createElement("div");
+      box.className = "glass-panel";
+      box.style.marginBottom = "12px";
+      box.innerHTML = `
+        <span>¿Borrar la temporada guardada <strong>${esc(target.title)}</strong>?</span>
+        <span class="row" style="display:inline-flex;margin-left:10px;">
+          <button class="btn-danger" id="confirmDelSeason">Confirmar</button>
+          <button id="cancelDelSeason">Cancelar</button>
+        </span>
+      `;
+      const list = document.getElementById("savedSeasonsList");
+      list.parentNode.insertBefore(box, list);
+      document.getElementById("cancelDelSeason").onclick = () => box.remove();
+      document.getElementById("confirmDelSeason").onclick = () => {
+        vault.seasons.splice(idx, 1);
+        saveVault(vault);
+        box.remove();
+        renderVault();
+        showToast("Temporada borrada.");
+      };
+    };
+    window.loadSeasonByIdx = function(idx) {
+      const vault = loadVault();
+      state = JSON.parse(JSON.stringify(vault.seasons[idx]));
+      switchTab("track");
+      showToast("Temporada cargada.");
+    };
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ vault: loadVault(), hof: loadHof() }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "drag-race-host-simulator-backup.json";
+      a.click();
+    });
+    document.getElementById("importJsonInput").addEventListener("change", async e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const data = JSON.parse(await f.text());
+      if (data.vault?.seasons) saveVault(data.vault);
+      if (Array.isArray(data.hof)) saveHof(data.hof);
+      renderVault(); renderHof();
+      showToast("Respaldo importado.");
+    });
+
+    initUI();
+  </script>
+</body>
+</html>
